@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<title>Kindle Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f1f1ef;
+    --card:#ffffff;
+    --border:#6b6b6b;
+    --ink:#0a0a0a;
+    --muted:#6b6b6b;
+    --radius:22px;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{
+    width:1080px;
+    min-height:100vh;
+    background:var(--bg);
+    font-family:'Inter',-apple-system,'Helvetica Neue',Arial,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  body{
+    position:relative;
+    padding:32px;
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+  }
+  .updated-at{
+    position:absolute;
+    left:14px;
+    bottom:8px;
+    font-size:18px;
+    color:var(--muted);
+  }
+  .battery{
+    position:absolute;
+    right:14px;
+    bottom:8px;
+    font-size:18px;
+    color:var(--muted);
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+  }
+
+  /* Date card */
+  .date-card{
+    flex:1;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    min-height:220px;
+    text-align:center;
+  }
+  .date-bs{
+    font-family:'Mukta', 'Inter', sans-serif;
+    font-weight:900;
+    font-size:164px;
+    line-height:1.05;
+    color:#000;
+    letter-spacing:0.5px;
+  }
+  .date-year{
+    font-family:'Mukta', 'Inter', sans-serif;
+    font-weight:700;
+    font-size:62px;
+    color:#000;
+    margin-top:14px;
+  }
+
+  /* Row: room + weather */
+  .row{
+    flex:1;
+    display:flex;
+    gap:22px;
+  }
+  .room-card{
+    flex:1;
+    padding:36px 30px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    min-height:220px;
+  }
+  .room-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .room-label{
+    font-size:34px;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .room-value{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .room-value .num{
+    font-size:76px;
+    font-weight:700;
+    color:#000;
+  }
+  .room-value .unit{
+    font-size:34px;
+    color:var(--muted);
+    font-weight:500;
+  }
+
+  .weather-card{
+    flex:1;
+    padding:36px 30px;
+    display:flex;
+    align-items:center;
+    gap:22px;
+    min-height:220px;
+  }
+  .weather-text .cond{
+    font-size:46px;
+    font-weight:600;
+    color:#000;
+  }
+  .weather-text .temp{
+    font-size:76px;
+    font-weight:700;
+    color:#000;
+    margin-top:4px;
+  }
+  .weather-text .temp .deg{
+    font-size:30px;
+    color:var(--muted);
+    font-weight:500;
+  }
+
+  /* Forecast card */
+  .forecast-card{
+    flex:1.15;
+    padding:30px;
+    min-height:200px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .day-col{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:20px;
+  }
+  .day-name{
+    font-size:32px;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .day-icon{
+    width:88px;
+    height:88px;
+  }
+  .day-high{
+    font-size:42px;
+    font-weight:700;
+    color:#000;
+  }
+  .day-low{
+    font-size:32px;
+    color:var(--muted);
+    font-weight:500;
+    margin-top:-12px;
+  }
+
+  svg{ display:block; }
+
+  .transit-card{
+    flex:1.45;
+    min-height:150px;
+    padding:22px 30px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:22px;
+  }
+  .transit-row{
+    display:grid;
+    grid-template-columns: 2.1fr 1.2fr 0.9fr 0.9fr;
+    gap:14px;
+    align-items:baseline;
+  }
+  .transit-header > div{
+    font-weight:700;
+    font-size:36px;
+    color:#000;
+  }
+  .transit-row:not(.transit-header) > div{
+    font-size:34px;
+    color:#000;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .cond-icon{
+    width:96px;
+    height:80px;
+    flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Weather condition icon library — reference by id, e.g. #icon-sunny -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="icon-sunny" viewBox="0 0 72 60">
+        <circle cx="36" cy="30" r="15" fill="#000"/>
+        <g stroke="#000" stroke-width="5" stroke-linecap="round">
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(0 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(45 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(90 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(135 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(180 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(225 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(270 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(315 36 30)"/>
+        </g>
+      </symbol>
+      <symbol id="icon-cloudy" viewBox="0 0 72 60">
+        <path d="M20 46 a12 12 0 1 1 0.6-23.6 a15 15 0 0 1 29 3 a11 11 0 0 1 -3.6 20.6 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-partly-cloudy" viewBox="0 0 72 60">
+        <circle cx="46" cy="18" r="13" fill="#000" stroke="#000" stroke-width="2"/>
+        <path d="M12 46 a13 13 0 0 1 3-25.6 a17 17 0 0 1 32.8 3.4 a13.5 13.5 0 0 1 -2.3 22.2 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-rainy" viewBox="0 0 72 60">
+        <path d="M18 38 a11 11 0 1 1 0.5-21.6 a13.5 13.5 0 0 1 26 2.6 a10 10 0 0 1 -3.2 18.8 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+        <g stroke="#000" stroke-width="4.5" stroke-linecap="round">
+          <line x1="17" y1="46" x2="13" y2="56"/>
+          <line x1="29" y1="46" x2="25" y2="56"/>
+          <line x1="41" y1="46" x2="37" y2="56"/>
+        </g>
+      </symbol>
+      <symbol id="icon-snowy" viewBox="0 0 72 60">
+        <path d="M18 38 a11 11 0 1 1 0.5-21.6 a13.5 13.5 0 0 1 26 2.6 a10 10 0 0 1 -3.2 18.8 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+        <g stroke="#000" stroke-width="3.4" stroke-linecap="round">
+          <g transform="translate(18,50)">
+            <line x1="-5" y1="0" x2="5" y2="0"/>
+            <line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5"/>
+            <line x1="-3.5" y1="3.5" x2="3.5" y2="-3.5"/>
+          </g>
+          <g transform="translate(40,50)">
+            <line x1="-5" y1="0" x2="5" y2="0"/>
+            <line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5"/>
+            <line x1="-3.5" y1="3.5" x2="3.5" y2="-3.5"/>
+          </g>
+        </g>
+      </symbol>
+      <symbol id="icon-thunderstorm" viewBox="0 0 72 60">
+        <path d="M18 36 a11 11 0 1 1 0.5-21.6 a13.5 13.5 0 0 1 26 2.6 a10 10 0 0 1 -3.2 18.8 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M31 38 L21 52 L28 52 L24 60 L38 44 L30 44 Z" fill="#000"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Bikram Sambat date card -->
+  <div class="card date-card">
+    <div class="date-bs">{{DATE_BS}}</div>
+    <!-- <div class="date-year">{{DATE_YEAR}}</div> -->
+  </div>
+
+  <!-- Room temp + current weather -->
+  <div class="row">
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">Room</span>
+        <svg class="icon-thermo" width="46" height="70" viewBox="0 0 34 52" fill="none">
+          <path d="M13 8a4 4 0 0 1 8 0v21.6a8 8 0 1 1 -8 0Z" fill="#fff" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M17 14v17" stroke="#000" stroke-width="4.4" stroke-linecap="round"/>
+          <circle cx="17" cy="37" r="6.5" fill="#000"/>
+        </svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{ROOM_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">{{COND_TEXT}}</span>
+        <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{COND_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+
+    <!-- <div class="card weather-card">
+      <!-- COND_ICON must be one of: icon-sunny / icon-cloudy / icon-partly-cloudy / icon-rainy / icon-snowy / icon-thunderstorm 
+      <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
+      <div class="weather-text">
+        <div class="cond">{{COND_TEXT}}</div>
+        <div class="temp">{{COND_TEMP}} <span class="deg">°C</span></div>
+      </div>
+    </div> -->
+  </div>
+
+  <!-- 5-day forecast (today is shown in the date/weather cards above, not repeated here) -->
+  <div class="card forecast-card">
+
+    <div class="day-col">
+      <div class="day-name">{{DAY1_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY1_ICON}}"></use></svg>
+      <div class="day-high">{{DAY1_HIGH}}°</div>
+      <div class="day-low">{{DAY1_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY2_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY2_ICON}}"></use></svg>
+      <div class="day-high">{{DAY2_HIGH}}°</div>
+      <div class="day-low">{{DAY2_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY3_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY3_ICON}}"></use></svg>
+      <div class="day-high">{{DAY3_HIGH}}°</div>
+      <div class="day-low">{{DAY3_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY4_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY4_ICON}}"></use></svg>
+      <div class="day-high">{{DAY4_HIGH}}°</div>
+      <div class="day-low">{{DAY4_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY5_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY5_ICON}}"></use></svg>
+      <div class="day-high">{{DAY5_HIGH}}°</div>
+      <div class="day-low">{{DAY5_LOW}}°</div>
+    </div>
+
+  </div>
+
+  <!-- Next transit connections (Home Assistant db-info-card data) -->
+  <div class="card transit-card">
+    <div class="transit-row transit-header">
+      <div>Start</div><div>Connection</div><div>Departure</div><div>Arrival</div>
+    </div>
+    <div class="transit-row">
+      <div>{{T1_START}}</div><div>{{T1_LINE}}</div><div>{{T1_DEP}}</div><div>{{T1_ARR}}</div>
+    </div>
+    <div class="transit-row">
+      <div>{{T2_START}}</div><div>{{T2_LINE}}</div><div>{{T2_DEP}}</div><div>{{T2_ARR}}</div>
+    </div>
+    <div class="transit-row">
+      <div>{{T3_START}}</div><div>{{T3_LINE}}</div><div>{{T3_DEP}}</div><div>{{T3_ARR}}</div>
+    </div>
+    <div class="transit-row">
+      <div>{{T4_START}}</div><div>{{T4_LINE}}</div><div>{{T4_DEP}}</div><div>{{T4_ARR}}</div>
+    </div>
+    <div class="transit-row">
+      <div>{{T5_START}}</div><div>{{T5_LINE}}</div><div>{{T5_DEP}}</div><div>{{T5_ARR}}</div>
+    </div>
+  </div>
+
+  <div class="updated-at">Updated at: {{UPDATED_AT}}</div>
+  <div class="battery">Battery: {{BATTERY_LABEL}}</div>
+
+</body>
+</html>

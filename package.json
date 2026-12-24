@@ -1,0 +1,19 @@
+{
+  "name": "kindle",
+  "version": "1.0.0",
+  "main": "worker.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "wrangler": "^4.86.0"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^1.4.0",
+    "fast-png": "^8.0.0"
+  }
+}

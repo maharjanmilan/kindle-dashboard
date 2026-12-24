@@ -1,0 +1,25 @@
+name = "kindle-dashboard"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# kindle-dashboard.html is already matched by wrangler's built-in default
+# Text module rule for **/*.html, so no custom [[rules]] entry is needed.
+
+[[r2_buckets]]
+binding = "DASHBOARD_BUCKET"
+bucket_name = "kindle-dashboard"
+
+[browser]
+binding = "MYBROWSER"
+
+[vars]
+HA_BASE_URL = "https://ha.4456.de"
+HA_ROOM_ENTITY_ID = "sensor.echo_dot_temperature"
+HA_WEATHER_ENTITY_ID = "weather.forecast_home"
+HA_BS_DAY_ENTITY_ID = "sensor.bs_day"
+HA_BS_MONTH_ENTITY_ID = "sensor.bs_month"
+HA_BS_YEAR_ENTITY_ID = "sensor.bs_year"
+HA_TRANSIT_ENTITY_PREFIX = "sensor.home_spandau_bahnhof_verbindung_"
+
+# secrets (not committed): wrangler secret put HA_TOKEN
