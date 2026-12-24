@@ -1,6 +1,15 @@
 import puppeteer from "@cloudflare/puppeteer";
 import { decode, encode } from "fast-png";
+import {
+  adToBs,
+  getBsDay,
+  listFestivals,
+  BS_MONTHS_NP,
+  WEEKDAYS_NP,
+  toDevanagari,
+} from "@namlo/nepali-calendar";
 import dashboardHtml from "./kindle-dashboard.html";
+import calendarHtml from "./kindle-calendar.html";
 
 // Kindle's eips-based screensaver pipeline expects a true single-channel
 // grayscale PNG — an RGB PNG gets its pixel data misinterpreted, which
@@ -110,6 +119,45 @@ async function getBsDate(env) {
   return { day: day.state, month: month.state, year: year.state };
 }
 
+// Cloudflare Workers run in UTC; the Nepali calendar day rolls over at
+// midnight Nepal time, so "today" is derived from Kathmandu's clock.
+function getKathmanduTodayAd() {
+  const iso = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kathmandu",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  return new Date(`${iso}T00:00:00Z`);
+}
+
+// The calendar variant's date + panchang come entirely from the offline
+// @namlo/nepali-calendar package (AD->BS conversion, tithi/nakshatra at
+// sunrise, curated festivals) — no Home Assistant or external API involved.
+function getCalendarData() {
+  const adDate = getKathmanduTodayAd();
+  const bs = adToBs(adDate);
+  const day = getBsDay(bs.year, bs.month, bs.day);
+  return { bs, day, adDate };
+}
+
+// "आज: ..." for days with festivals; otherwise the next upcoming event so
+// the line is never empty. Sorted explicitly since the package makes no
+// ordering promise.
+function formatEvents(day) {
+  const today = [...day.holidays, ...day.events];
+  if (today.length) return `${today.join(" · ")}`;
+
+  const next = listFestivals(day.year)
+    .filter((e) => e.month > day.month || (e.month === day.month && e.gatey > day.gatey))
+    .sort((a, b) => a.month - b.month || a.gatey - b.gatey)
+    .find((e) => (e.holidays?.length || 0) + (e.events?.length || 0) > 0);
+  if (!next) return "आज कुनै विशेष दिन छैन";
+
+  const titles = [...(next.holidays || []), ...(next.events || [])];
+  return `अर्को: ${titles.join(" · ")} · ${BS_MONTHS_NP[next.month - 1]} ${toDevanagari(next.gatey)}`;
+}
+
 function getUpdatedAt() {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Berlin",
@@ -174,6 +222,18 @@ async function setLastBattery(env, battery) {
   await env.DASHBOARD_BUCKET.put("battery.txt", String(battery));
 }
 
+function addForecastTokens(data, weather) {
+  weather.forecast.forEach((day, i) => {
+    const n = i + 1;
+    const dow = DAY_NAMES[new Date(day.datetime).getDay()];
+    data[`DAY${n}_NAME`] = dow;
+    data[`DAY${n}_ICON`] = CONDITION_ICON[day.condition] || "icon-cloudy";
+    data[`DAY${n}_HIGH`] = Math.round(day.temperature);
+    data[`DAY${n}_LOW`] = Math.round(day.templow ?? day.temperature);
+  });
+  return data;
+}
+
 function buildTemplateData(roomTemp, weather, bsDate, battery, transit) {
   const data = {
     DATE_BS: `${bsDate.day} ${bsDate.month}`,
@@ -186,14 +246,7 @@ function buildTemplateData(roomTemp, weather, bsDate, battery, transit) {
     BATTERY_LABEL: battery != null ? `${battery}%` : "—",
   };
 
-  weather.forecast.forEach((day, i) => {
-    const n = i + 1;
-    const dow = DAY_NAMES[new Date(day.datetime).getDay()];
-    data[`DAY${n}_NAME`] = dow;
-    data[`DAY${n}_ICON`] = CONDITION_ICON[day.condition] || "icon-cloudy";
-    data[`DAY${n}_HIGH`] = Math.round(day.temperature);
-    data[`DAY${n}_LOW`] = Math.round(day.templow ?? day.temperature);
-  });
+  addForecastTokens(data, weather);
 
   transit.forEach((t, i) => {
     const n = i + 1;
@@ -206,7 +259,38 @@ function buildTemplateData(roomTemp, weather, bsDate, battery, transit) {
   return data;
 }
 
-async function buildDashboardHtml(env, battery) {
+function buildCalendarTemplateData(roomTemp, weather, calendar, battery) {
+  const { bs, day, adDate } = calendar;
+  const data = {
+    DATE_BS: `${toDevanagari(bs.day)} ${BS_MONTHS_NP[bs.month - 1]}`,
+    DATE_YEAR: toDevanagari(bs.year),
+    DATE_AD: `${WEEKDAYS_NP[day.weekday]}`,
+    TITHI: day.panchang.tithiNameNp,
+    PAKSHA: day.paksha === "Shukla" ? "शुक्ल पक्ष" : "कृष्ण पक्ष",
+    NAKSHATRA: day.panchang.nakshatraNameNp,
+    EVENTS: formatEvents(day),
+    ROOM_TEMP: roomTemp,
+    COND_ICON: CONDITION_ICON[weather.condition] || "icon-cloudy",
+    COND_TEXT: CONDITION_LABEL[weather.condition] || weather.condition,
+    COND_TEMP: weather.currentTemp,
+    UPDATED_AT: getUpdatedAt(),
+    BATTERY_LABEL: battery != null ? `${battery}%` : "—",
+  };
+
+  return addForecastTokens(data, weather);
+}
+
+async function buildDashboardHtml(env, battery, variant = "default") {
+  if (variant === "calendar") {
+    const [roomTemp, weather, calendar] = await Promise.all([
+      getRoomTemp(env),
+      getWeather(env),
+      getCalendarData(),
+    ]);
+    const data = buildCalendarTemplateData(roomTemp, weather, calendar, battery);
+    return render(calendarHtml, data);
+  }
+
   const [roomTemp, weather, bsDate, transit] = await Promise.all([
     getRoomTemp(env),
     getWeather(env),
@@ -219,12 +303,16 @@ async function buildDashboardHtml(env, battery) {
   return render(dashboardHtml, data);
 }
 
-async function generateAndStore(env, battery) {
+function variantPngKey(variant) {
+  return variant === "calendar" ? "calendar.png" : "dashboard.png";
+}
+
+async function generateAndStore(env, battery, variant = "default") {
   // Cron-triggered refreshes don't know the battery level — fall back to
   // the last value a real device request supplied, so it doesn't blank
   // out between the Kindle's own polls.
   const resolvedBattery = battery ?? (await getLastBattery(env));
-  let html = await buildDashboardHtml(env, resolvedBattery);
+  let html = await buildDashboardHtml(env, resolvedBattery, variant);
 
   // The template is laid out for a 1080x1440 design canvas (matches the
   // Kindle's 600x800 aspect ratio). Rendering at the real target size and
@@ -253,7 +341,7 @@ async function generateAndStore(env, battery) {
 
   const grayscalePng = toGrayscalePng(png);
 
-  await env.DASHBOARD_BUCKET.put("dashboard.png", grayscalePng, {
+  await env.DASHBOARD_BUCKET.put(variantPngKey(variant), grayscalePng, {
     httpMetadata: { contentType: "image/png" },
   });
 
@@ -269,6 +357,9 @@ const PNG_HEADERS = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // ?variant=calendar serves the second (Nepali Patro) dashboard;
+    // omitting it keeps the original dashboard exactly as before.
+    const variant = url.searchParams.get("variant") || "default";
 
     if (url.pathname === "/dashboard.png") {
       const battery = url.searchParams.get("battery");
@@ -277,25 +368,25 @@ export default {
       // so the number is accurate, and remember it for cron-only refreshes.
       if (battery !== null) {
         await setLastBattery(env, battery);
-        const png = await generateAndStore(env, battery);
+        const png = await generateAndStore(env, battery, variant);
         return new Response(png, { headers: PNG_HEADERS });
       }
 
-      const obj = await env.DASHBOARD_BUCKET.get("dashboard.png");
+      const obj = await env.DASHBOARD_BUCKET.get(variantPngKey(variant));
       if (!obj) return new Response("Not generated yet", { status: 404 });
       return new Response(obj.body, { headers: PNG_HEADERS });
     }
 
-    // manual trigger for testing: GET /run
+    // manual trigger for testing: GET /run?variant=calendar
     if (url.pathname === "/run") {
-      await generateAndStore(env);
-      return new Response("Generated");
+      await generateAndStore(env, null, variant);
+      return new Response(`Generated (${variant})`);
     }
 
     // debug: view the templated HTML (with live HA data) without
     // launching a browser or touching R2 — cheap and fast to iterate on
     if (url.pathname === "/preview") {
-      const html = await buildDashboardHtml(env);
+      const html = await buildDashboardHtml(env, null, variant);
       return new Response(html, {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       });

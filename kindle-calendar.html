@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<title>Nepali Patro Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f1f1ef;
+    --card:#ffffff;
+    --border:#6b6b6b;
+    --ink:#0a0a0a;
+    --muted:#6b6b6b;
+    --radius:22px;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{
+    width:1080px;
+    min-height:100vh;
+    background:var(--bg);
+    font-family:'Mukta','Inter',-apple-system,'Helvetica Neue',Arial,sans-serif;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  body{
+    position:relative;
+    padding:32px;
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+  }
+  .updated-at{
+    position:absolute;
+    left:14px;
+    bottom:8px;
+    font-size:18px;
+    color:var(--muted);
+  }
+  .battery{
+    position:absolute;
+    right:14px;
+    bottom:8px;
+    font-size:18px;
+    color:var(--muted);
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+  }
+
+  /* Hero date card: big date on the left, weekday / tithi / events on the right */
+  .date-card{
+    flex:2.4;
+    padding:28px 36px;
+    display:flex;
+    align-items:stretch;
+    gap:34px;
+  }
+  .date-left{
+    flex:0 0 560px;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding-right:34px;
+    border-right:1px solid var(--border);
+  }
+  .date-bs{
+    font-family:'Mukta', 'Inter', sans-serif;
+    font-weight:800;
+    font-size:210px;
+    line-height:1.05;
+    color:#000;
+    letter-spacing:1px;
+    white-space:nowrap;
+  }
+  .date-right{
+    flex:1;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    gap:16px;
+  }
+  .date-ad{
+    font-family:'Mukta', 'Inter', sans-serif;
+    font-weight:700;
+    font-size:64px;
+    line-height:1.15;
+    color:#000;
+  }
+  .pc-row{
+    display:flex;
+    align-items:baseline;
+    gap:16px;
+  }
+  .pc-label{
+    font-size:32px;
+    line-height:1.2;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .pc-tithi{
+    font-size:48px;
+    line-height:1.2;
+    font-weight:700;
+    color:#000;
+  }
+  .pc-events{
+    background:#000;
+    color:#fff;
+    border-radius:14px;
+    padding:8px 22px;
+    font-size:30px;
+    font-weight:600;
+    line-height:1.3;
+    max-width:100%;
+  }
+
+  /* Row: room + weather */
+  .row{
+    flex:1;
+    display:flex;
+    gap:22px;
+  }
+  .room-card{
+    flex:1;
+    padding:36px 30px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    min-height:220px;
+  }
+  .room-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .room-label{
+    font-size:34px;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .room-value{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .room-value .num{
+    font-size:76px;
+    font-weight:700;
+    color:#000;
+  }
+  .room-value .events{
+    font-size:34px;
+    font-weight:500;
+    color:#000;
+  }
+  .room-value .unit{
+    font-size:34px;
+    color:var(--muted);
+    font-weight:500;
+  }
+
+  /* Forecast card */
+  .forecast-card{
+    flex:1.3;
+    padding:30px;
+    min-height:200px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .day-col{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:20px;
+  }
+  .day-name{
+    font-size:32px;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .day-icon{
+    width:88px;
+    height:88px;
+  }
+  .day-high{
+    font-size:42px;
+    font-weight:700;
+    color:#000;
+  }
+  .day-low{
+    font-size:32px;
+    color:var(--muted);
+    font-weight:500;
+    margin-top:-12px;
+  }
+
+  svg{ display:block; }
+
+  .cond-icon{
+    width:96px;
+    height:80px;
+    flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Weather condition icon library — reference by id, e.g. #icon-sunny -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="icon-sunny" viewBox="0 0 72 60">
+        <circle cx="36" cy="30" r="15" fill="#000"/>
+        <g stroke="#000" stroke-width="5" stroke-linecap="round">
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(0 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(45 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(90 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(135 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(180 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(225 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(270 36 30)"/>
+          <line x1="36" y1="7" x2="36" y2="14" transform="rotate(315 36 30)"/>
+        </g>
+      </symbol>
+      <symbol id="icon-cloudy" viewBox="0 0 72 60">
+        <path d="M20 46 a12 12 0 1 1 0.6-23.6 a15 15 0 0 1 29 3 a11 11 0 0 1 -3.6 20.6 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-partly-cloudy" viewBox="0 0 72 60">
+        <circle cx="46" cy="18" r="13" fill="#000" stroke="#000" stroke-width="2"/>
+        <path d="M12 46 a13 13 0 0 1 3-25.6 a17 17 0 0 1 32.8 3.4 a13.5 13.5 0 0 1 -2.3 22.2 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-rainy" viewBox="0 0 72 60">
+        <path d="M18 38 a11 11 0 1 1 0.5-21.6 a13.5 13.5 0 0 1 26 2.6 a10 10 0 0 1 -3.2 18.8 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+        <g stroke="#000" stroke-width="4.5" stroke-linecap="round">
+          <line x1="17" y1="46" x2="13" y2="56"/>
+          <line x1="29" y1="46" x2="25" y2="56"/>
+          <line x1="41" y1="46" x2="37" y2="56"/>
+        </g>
+      </symbol>
+      <symbol id="icon-snowy" viewBox="0 0 72 60">
+        <path d="M18 38 a11 11 0 1 1 0.5-21.6 a13.5 13.5 0 0 1 26 2.6 a10 10 0 0 1 -3.2 18.8 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+        <g stroke="#000" stroke-width="3.4" stroke-linecap="round">
+          <g transform="translate(18,50)">
+            <line x1="-5" y1="0" x2="5" y2="0"/>
+            <line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5"/>
+            <line x1="-3.5" y1="3.5" x2="3.5" y2="-3.5"/>
+          </g>
+          <g transform="translate(40,50)">
+            <line x1="-5" y1="0" x2="5" y2="0"/>
+            <line x1="-3.5" y1="-3.5" x2="3.5" y2="3.5"/>
+            <line x1="-3.5" y1="3.5" x2="3.5" y2="-3.5"/>
+          </g>
+        </g>
+      </symbol>
+      <symbol id="icon-thunderstorm" viewBox="0 0 72 60">
+        <path d="M18 36 a11 11 0 1 1 0.5-21.6 a13.5 13.5 0 0 1 26 2.6 a10 10 0 0 1 -3.2 18.8 Z"
+              fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M31 38 L21 52 L28 52 L24 60 L38 44 L30 44 Z" fill="#000"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Bikram Sambat hero date + today's panchang -->
+ <!--  <div class="card date-card">
+    <div class="date-left">
+      <div class="date-bs">{{DATE_BS}}</div>
+    </div>
+    <div class="date-right">
+      <div class="date-ad">{{DATE_AD}}</div>
+      <div class="pc-row">
+        <span class="pc-label">तिथि</span>
+        <span class="pc-tithi">{{TITHI}}</span>
+      </div>
+      <div class="pc-events">{{EVENTS}}</div>
+    </div>
+  </div> -->
+
+   <div class="row">
+    <div class="card room-card">
+      <div class="date-bs">{{DATE_BS}}</div>
+    </div>
+
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">{{DATE_AD}}</span>
+        <span class="room-label">{{TITHI}}</span>
+      </div>
+      <div class="room-value">
+        <!-- <span class="num">{{}}</span> -->
+        <span class="events">{{EVENTS}}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room temp + current weather -->
+  <div class="row">
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">Room</span>
+        <svg class="icon-thermo" width="46" height="70" viewBox="0 0 34 52" fill="none">
+          <path d="M13 8a4 4 0 0 1 8 0v21.6a8 8 0 1 1 -8 0Z" fill="#fff" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M17 14v17" stroke="#000" stroke-width="4.4" stroke-linecap="round"/>
+          <circle cx="17" cy="37" r="6.5" fill="#000"/>
+        </svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{ROOM_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">{{COND_TEXT}}</span>
+        <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{COND_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5-day forecast (today is shown in the date/weather cards above, not repeated here) -->
+  <div class="card forecast-card">
+
+    <div class="day-col">
+      <div class="day-name">{{DAY1_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY1_ICON}}"></use></svg>
+      <div class="day-high">{{DAY1_HIGH}}°</div>
+      <div class="day-low">{{DAY1_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY2_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY2_ICON}}"></use></svg>
+      <div class="day-high">{{DAY2_HIGH}}°</div>
+      <div class="day-low">{{DAY2_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY3_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY3_ICON}}"></use></svg>
+      <div class="day-high">{{DAY3_HIGH}}°</div>
+      <div class="day-low">{{DAY3_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY4_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY4_ICON}}"></use></svg>
+      <div class="day-high">{{DAY4_HIGH}}°</div>
+      <div class="day-low">{{DAY4_LOW}}°</div>
+    </div>
+
+    <div class="day-col">
+      <div class="day-name">{{DAY5_NAME}}</div>
+      <svg class="day-icon" viewBox="0 0 72 60"><use href="#{{DAY5_ICON}}"></use></svg>
+      <div class="day-high">{{DAY5_HIGH}}°</div>
+      <div class="day-low">{{DAY5_LOW}}°</div>
+    </div>
+
+  </div>
+
+  <!-- Room temp + current weather -->
+  <div class="row">
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">Room</span>
+        <svg class="icon-thermo" width="46" height="70" viewBox="0 0 34 52" fill="none">
+          <path d="M13 8a4 4 0 0 1 8 0v21.6a8 8 0 1 1 -8 0Z" fill="#fff" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M17 14v17" stroke="#000" stroke-width="4.4" stroke-linecap="round"/>
+          <circle cx="17" cy="37" r="6.5" fill="#000"/>
+        </svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{ROOM_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">{{COND_TEXT}}</span>
+        <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{COND_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="updated-at">Updated at: {{UPDATED_AT}}</div>
+  <div class="battery">Battery: {{BATTERY_LABEL}}</div>
+
+  <script>
+    // The big date string varies a lot in width across months ("९ पुष" vs
+    // "३० आश्विन"), so shrink the font just enough to keep it on one line
+    // inside the fixed-width left column. Waiting on fonts.load ensures the
+    // measurement uses Mukta's real metrics, not a fallback font.
+    const el = document.querySelector('.date-bs');
+    // Pass the date string so the Devanagari font subset (not just Latin) is
+    // loaded before measuring — otherwise we'd measure a fallback font.
+    document.fonts.load('800 210px Mukta', el.textContent).then(() => {
+      const box = el.parentElement;
+      const avail = box.clientWidth - parseFloat(getComputedStyle(box).paddingRight);
+      let size = 210;
+      while (el.scrollWidth > avail && size > 60) {
+        size -= 2;
+        el.style.fontSize = size + 'px';
+      }
+    });
+  </script>
+
+</body>
+</html>

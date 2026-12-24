@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^1.4.0",
+    "@namlo/nepali-calendar": "^0.2.0",
     "fast-png": "^8.0.0"
   }
 }
