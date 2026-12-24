@@ -54,7 +54,7 @@
   .date-card{
     flex:2.4;
     padding:28px 36px;
-    display:flex;
+    /*display:flex;*/
     align-items:stretch;
     gap:34px;
   }
@@ -70,11 +70,12 @@
   .date-bs{
     font-family:'Mukta', 'Inter', sans-serif;
     font-weight:800;
-    font-size:210px;
+    font-size:250px;
     line-height:1.05;
     color:#000;
     letter-spacing:1px;
     white-space:nowrap;
+    text-align: center;
   }
   .date-right{
     flex:1;
@@ -202,6 +203,13 @@
     margin-top:-12px;
   }
 
+  .fx-provider{
+    margin-left:auto;
+    font-size:30px;
+    color:var(--muted);
+    font-weight:500;
+  }
+
   svg{ display:block; }
 
   .cond-icon{
@@ -286,6 +294,10 @@
     </div>
   </div> -->
 
+   <!-- <div class="card date-card">
+     <div class="date-bs">{{DATE_BS}}</div>
+   </div> -->
+
    <div class="row">
     <div class="card room-card">
       <div class="date-bs">{{DATE_BS}}</div>
@@ -317,6 +329,40 @@
       <div class="room-value">
         <span class="num">{{ROOM_TEMP}}</span>
         <span class="unit">°C</span>
+      </div>
+    </div>
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">{{COND_TEXT}}</span>
+        <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{COND_TEMP}}</span>
+        <span class="unit">°C</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Best EUR -> NPR deal after fees (from the "remit" worker's /best route) -->
+  <div class="row">
+    <div class="card room-card">
+      <div class="room-top">
+        <span class="room-label">1 Euro</span>
+        <svg class="icon-currency" width="62" height="72" viewBox="0 0 52 60" fill="none">
+          <!-- money bag: tied top, rounded body, euro sign inside -->
+          <path d="M20 17 L15 6 C19 8.5 22 4 26 8 C30 4 33 8.5 37 6 L32 17"
+                fill="#fff" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M20 19.5 C10 27 5.5 36 6.5 44 C7.5 52.5 15 56.5 26 56.5 C37 56.5 44.5 52.5 45.5 44 C46.5 36 42 27 32 19.5 Z"
+                fill="#fff" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M18.5 18.5 H33.5" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M31.5 33.5 a7.5 7.5 0 1 0 0 13" stroke="#000" stroke-width="3" stroke-linecap="round"/>
+          <path d="M18.5 38.5 H27.5 M18.5 42.5 H27.5" stroke="#000" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="room-value">
+        <span class="num">{{FX_AMOUNT}}</span>
+        <span class="unit">NRs</span>
+        <span class="fx-provider">{{FX_PROVIDER}}</span>
       </div>
     </div>
     <div class="card room-card">
@@ -371,33 +417,7 @@
 
   </div>
 
-  <!-- Room temp + current weather -->
-  <div class="row">
-    <div class="card room-card">
-      <div class="room-top">
-        <span class="room-label">Room</span>
-        <svg class="icon-thermo" width="46" height="70" viewBox="0 0 34 52" fill="none">
-          <path d="M13 8a4 4 0 0 1 8 0v21.6a8 8 0 1 1 -8 0Z" fill="#fff" stroke="#000" stroke-width="3.4" stroke-linejoin="round"/>
-          <path d="M17 14v17" stroke="#000" stroke-width="4.4" stroke-linecap="round"/>
-          <circle cx="17" cy="37" r="6.5" fill="#000"/>
-        </svg>
-      </div>
-      <div class="room-value">
-        <span class="num">{{ROOM_TEMP}}</span>
-        <span class="unit">°C</span>
-      </div>
-    </div>
-    <div class="card room-card">
-      <div class="room-top">
-        <span class="room-label">{{COND_TEXT}}</span>
-        <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
-      </div>
-      <div class="room-value">
-        <span class="num">{{COND_TEMP}}</span>
-        <span class="unit">°C</span>
-      </div>
-    </div>
-  </div>
+  
 
   <div class="updated-at">Updated at: {{UPDATED_AT}}</div>
   <div class="battery">Battery: {{BATTERY_LABEL}}</div>

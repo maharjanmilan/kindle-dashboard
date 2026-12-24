@@ -13,6 +13,7 @@ bucket_name = "kindle-dashboard"
 [browser]
 binding = "MYBROWSER"
 
+
 [vars]
 HA_BASE_URL = "https://ha.4456.de"
 HA_ROOM_ENTITY_ID = "sensor.echo_dot_temperature"

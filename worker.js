@@ -63,9 +63,14 @@ function render(template, data) {
   );
 }
 
+// Tolerate a pasted secret with stray whitespace or a leading "Bearer ".
+function haToken(env) {
+  return String(env.HA_TOKEN || "").trim().replace(/^Bearer\s+/i, "");
+}
+
 async function haGet(env, path) {
   const res = await fetch(`${env.HA_BASE_URL}${path}`, {
-    headers: { Authorization: `Bearer ${env.HA_TOKEN}` },
+    headers: { Authorization: `Bearer ${haToken(env)}` },
   });
   if (!res.ok) throw new Error(`Home Assistant GET ${path} failed: ${res.status}`);
   return res.json();
@@ -75,7 +80,7 @@ async function haPost(env, path, body) {
   const res = await fetch(`${env.HA_BASE_URL}${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.HA_TOKEN}`,
+      Authorization: `Bearer ${haToken(env)}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
@@ -259,7 +264,31 @@ function buildTemplateData(roomTemp, weather, bsDate, battery, transit) {
   return data;
 }
 
-function buildCalendarTemplateData(roomTemp, weather, calendar, battery) {
+// Best EUR->NPR deal from the "remit" worker's /best route: the provider
+// whose recipient gets the most NPR for €1000 after fees
+// ({ sourceAmount, provider, amount }). The REMIT service binding is used when deployed;
+// in local dev (where remit isn't running) it falls back to remit's public
+// URL. Best-effort: a failure shows "—" instead of breaking the render.
+async function fetchBestRate(env) {
+  try {
+    const res = await env.REMIT.fetch("https://remit/best");
+    if (res.ok) return await res.json();
+  } catch {}
+  const res = await fetch(`${env.REMIT_URL}/best`);
+  if (!res.ok) throw new Error(`remit /best failed: ${res.status}`);
+  return res.json();
+}
+
+async function getBestRate(env) {
+  try {
+    const { sourceAmount, provider, amount } = await fetchBestRate(env);
+    return Number.isFinite(amount) ? { sourceAmount, provider, amount } : null;
+  } catch {
+    return null;
+  }
+}
+
+function buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx) {
   const { bs, day, adDate } = calendar;
   const data = {
     DATE_BS: `${toDevanagari(bs.day)} ${BS_MONTHS_NP[bs.month - 1]}`,
@@ -277,17 +306,22 @@ function buildCalendarTemplateData(roomTemp, weather, calendar, battery) {
     BATTERY_LABEL: battery != null ? `${battery}%` : "—",
   };
 
+  // Effective rate after fees: what €1 actually turns into, derived from
+  // the best €1000 transfer.
+  data.FX_AMOUNT = fx ? (fx.amount / fx.sourceAmount).toFixed(2) : "—";
+  data.FX_PROVIDER = fx ? fx.provider : "";
   return addForecastTokens(data, weather);
 }
 
 async function buildDashboardHtml(env, battery, variant = "default") {
   if (variant === "calendar") {
-    const [roomTemp, weather, calendar] = await Promise.all([
+    const [roomTemp, weather, calendar, fx] = await Promise.all([
       getRoomTemp(env),
       getWeather(env),
       getCalendarData(),
+      getBestRate(env),
     ]);
-    const data = buildCalendarTemplateData(roomTemp, weather, calendar, battery);
+    const data = buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx);
     return render(calendarHtml, data);
   }
 

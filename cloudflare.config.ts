@@ -20,6 +20,12 @@ export default defineConfig({
 				name: "kindle-dashboard",
 			}),
 			MYBROWSER: bindings.browser({}),
+			// EUR->NPR best rate from the "remit" worker's /best route.
+			// REMIT_URL is only the fallback for local dev.
+			REMIT_URL: bindings.text("https://remit.maharjan.workers.dev"),
+			REMIT: bindings.worker({
+				worker: "remit",
+			}),
 		},
 	},
 });
