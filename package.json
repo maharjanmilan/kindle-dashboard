@@ -3,13 +3,19 @@
   "version": "1.0.0",
   "main": "worker.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "deploy": "cf deploy",
+    "dev": "cf dev",
+    "build": "cf build",
+    "cf-typegen": "cf workers types"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "devDependencies": {
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
     "wrangler": "^4.86.0"
   },
   "dependencies": {
