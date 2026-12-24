@@ -264,6 +264,18 @@ function buildTemplateData(roomTemp, weather, bsDate, battery, transit) {
   return data;
 }
 
+// Live power draw of the smart plug. Best-effort via haGetSafe: a missing
+// or unavailable sensor shows "—" instead of failing the render.
+async function getPower(env) {
+  const s = await haGetSafe(env, `/api/states/${env.HA_POWER_ENTITY_ID}`);
+  const value = parseFloat(s?.state);
+  if (!Number.isFinite(value)) return null;
+  return {
+    value: value < 10 ? value.toFixed(1) : String(Math.round(value)),
+    unit: s.attributes?.unit_of_measurement || "W",
+  };
+}
+
 // Best EUR->NPR deal from the "remit" worker's /best route: the provider
 // whose recipient gets the most NPR for €1000 after fees
 // ({ sourceAmount, provider, amount }). The REMIT service binding is used when deployed;
@@ -288,7 +300,7 @@ async function getBestRate(env) {
   }
 }
 
-function buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx) {
+function buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx, power) {
   const { bs, day, adDate } = calendar;
   const data = {
     DATE_BS: `${toDevanagari(bs.day)} ${BS_MONTHS_NP[bs.month - 1]}`,
@@ -310,18 +322,21 @@ function buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx) {
   // the best €1000 transfer.
   data.FX_AMOUNT = fx ? (fx.amount / fx.sourceAmount).toFixed(2) : "—";
   data.FX_PROVIDER = fx ? fx.provider : "";
+  data.POWER = power ? power.value : "—";
+  data.POWER_UNIT = power ? power.unit : "W";
   return addForecastTokens(data, weather);
 }
 
 async function buildDashboardHtml(env, battery, variant = "default") {
   if (variant === "calendar") {
-    const [roomTemp, weather, calendar, fx] = await Promise.all([
+    const [roomTemp, weather, calendar, fx, power] = await Promise.all([
       getRoomTemp(env),
       getWeather(env),
       getCalendarData(),
       getBestRate(env),
+      getPower(env),
     ]);
-    const data = buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx);
+    const data = buildCalendarTemplateData(roomTemp, weather, calendar, battery, fx, power);
     return render(calendarHtml, data);
   }
 

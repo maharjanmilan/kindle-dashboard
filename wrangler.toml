@@ -22,5 +22,6 @@ HA_BS_DAY_ENTITY_ID = "sensor.bs_day"
 HA_BS_MONTH_ENTITY_ID = "sensor.bs_month"
 HA_BS_YEAR_ENTITY_ID = "sensor.bs_year"
 HA_TRANSIT_ENTITY_PREFIX = "sensor.home_spandau_bahnhof_verbindung_"
+HA_POWER_ENTITY_ID = "sensor.plug_current_consumption"
 
 # secrets (not committed): wrangler secret put HA_TOKEN

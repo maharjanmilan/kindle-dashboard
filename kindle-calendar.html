@@ -365,14 +365,17 @@
         <span class="fx-provider">{{FX_PROVIDER}}</span>
       </div>
     </div>
+    <!-- Live power draw of the smart plug -->
     <div class="card room-card">
       <div class="room-top">
-        <span class="room-label">{{COND_TEXT}}</span>
-        <svg class="cond-icon" viewBox="0 0 72 60"><use href="#{{COND_ICON}}"></use></svg>
+        <span class="room-label">Power</span>
+        <svg class="icon-power" width="50" height="70" viewBox="0 0 36 52" fill="none">
+          <path d="M22 3 L5 30 H17 L13 49 L31 20 H19 Z" fill="#000" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/>
+        </svg>
       </div>
       <div class="room-value">
-        <span class="num">{{COND_TEMP}}</span>
-        <span class="unit">°C</span>
+        <span class="num">{{POWER}}</span>
+        <span class="unit">{{POWER_UNIT}}</span>
       </div>
     </div>
   </div>

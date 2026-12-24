@@ -16,6 +16,7 @@ export default defineConfig({
 			HA_BS_MONTH_ENTITY_ID: bindings.text("sensor.bs_month"),
 			HA_BS_YEAR_ENTITY_ID: bindings.text("sensor.bs_year"),
 			HA_TRANSIT_ENTITY_PREFIX: bindings.text("sensor.home_spandau_bahnhof_verbindung_"),
+			HA_POWER_ENTITY_ID: bindings.text("sensor.plug_current_consumption"),
 			DASHBOARD_BUCKET: bindings.r2({
 				name: "kindle-dashboard",
 			}),
